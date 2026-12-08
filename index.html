@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#B0905F">
+<title>백돌이 오락실</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#F5EDE6;color:#2b2622;font-family:'Nanum Myeongjo',serif;user-select:none;-webkit-user-select:none}
+#app{max-width:480px;margin:0 auto;padding:12px 12px 40px;min-height:100vh}
+h1{font-size:26px;font-weight:800;margin:18px 4px 4px}
+.sub{color:#8a7a6a;margin:0 4px 16px;font-size:14px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu button{background:#fff;border:0;border-radius:16px;padding:18px 10px;font:inherit;font-size:16px;font-weight:700;box-shadow:0 1px 3px #0001;color:#2b2622}
+.menu button span{display:block;font-size:34px;margin-bottom:6px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.top h2{flex:1;font-size:20px;margin:0}
+.btn{background:#B0905F;color:#fff;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:15px}
+.btn.ghost{background:#fff;color:#2b2622}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.msg{text-align:center;min-height:24px;font-weight:700;margin:8px 0;font-size:16px}
+.coins{background:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+.on{outline:3px solid #B0905F}
+/* 스도쿠 */
+.sd{display:grid;grid-template-columns:repeat(9,1fr);width:min(92vw,440px);margin:0 auto;border:2px solid #2b2622;background:#fff}
+.sd div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(5.5vw,24px);border-right:1px solid #ccc;border-bottom:1px solid #ccc;color:#2a6fb0}
+.sd .fx{color:#2b2622;font-weight:800}.sd .br{border-right:2px solid #2b2622}.sd .bb{border-bottom:2px solid #2b2622}
+.sd .hl{background:#f3ebdf}.sd .same{background:#e8d9bf}.sd .sel{background:#d9bf94}.sd .err{color:#d33}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(92vw,440px);margin:12px auto}
+.pad button{font:inherit;font-size:22px;font-weight:700;padding:12px 0;border:0;border-radius:10px;background:#fff;color:#2b2622}
+/* 카드 */
+.cards{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:96px}
+.card{width:min(17vw,76px);aspect-ratio:5/7;background:#fff;border-radius:8px;box-shadow:0 1px 4px #0002;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(6vw,26px);font-weight:800;position:relative}
+.card.red{color:#d33}.card.back{background:repeating-linear-gradient(45deg,#B0905F 0 6px,#c6a877 6px 12px)}
+.card.held{transform:translateY(-8px);outline:3px solid #B0905F}
+.card.held::after{content:'HOLD';position:absolute;bottom:-22px;font-size:12px;color:#B0905F}
+.pay{width:100%;font-size:13px;border-collapse:collapse;margin-top:14px;background:#fff;border-radius:10px;overflow:hidden}
+.pay td{padding:5px 10px;border-bottom:1px solid #eee}.pay td:last-child{text-align:right}.pay tr.win{background:#e8d9bf;font-weight:800}
+.lbl{text-align:center;color:#8a7a6a;margin:10px 0 4px;font-size:14px}
+/* 2048 */
+.g2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(92vw,420px);margin:0 auto;background:#bba98f;padding:8px;border-radius:12px;touch-action:none}
+.g2 div{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(8vw,34px);background:#d8cbb8}
+/* 지뢰찾기·오목·공통 격자 */
+.grid{display:grid;width:min(92vw,440px);margin:0 auto;gap:2px}
+.ms div{aspect-ratio:1;background:#c6a877;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(5vw,20px)}
+.ms .op{background:#fff}
+.om{background:#dcb879;gap:0;border:1px solid #6b5536}
+.om div{aspect-ratio:1;border:1px solid #6b553666;display:flex;align-items:center;justify-content:center}
+.om i{width:82%;height:82%;border-radius:50%;display:block}
+.om .b{background:radial-gradient(circle at 35% 35%,#555,#000)}.om .w{background:radial-gradient(circle at 35% 35%,#fff,#ccc);box-shadow:0 0 1px #000}
+.om .last i{outline:2px solid #d33}
+.ttt{grid-template-columns:repeat(3,1fr);gap:8px;width:min(80vw,330px)}
+.ttt div{aspect-ratio:1;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800}
+.mem{grid-template-columns:repeat(4,1fr);gap:8px}
+.mem div{aspect-ratio:1;border-radius:12px;background:#B0905F;display:flex;align-items:center;justify-content:center;font-size:min(10vw,44px)}
+.mem .up{background:#fff}.mem .ok{background:#e8d9bf}
+.sl{grid-template-columns:repeat(4,1fr);gap:6px;width:min(88vw,400px)}
+.sl div{aspect-ratio:1;border-radius:10px;background:#B0905F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:min(9vw,36px);font-weight:800}
+.sl .e{background:transparent}
+.hist{background:#fff;border-radius:12px;padding:8px 14px;max-width:320px;margin:10px auto;font-size:17px}
+.hist div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
+.guess{text-align:center;font-size:40px;font-weight:800;letter-spacing:12px;min-height:52px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = n => [...Array(n).keys()];
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem('mg_' + k) ?? 'null') : localStorage.setItem('mg_' + k, JSON.stringify(v));
+const getCoins = () => store('coins') ?? 100;
+const app = document.getElementById('app');
+let stopGame = null;
+
+// 카드 공통: 0~51, 숫자 = c%13 (0=2 … 8=10, 9=J, 10=Q, 11=K, 12=A), 무늬 = c/13
+const RANK = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'], SUIT = ['♠','♥','♦','♣'];
+const cardEl = (c, hidden) => hidden ? $('div', 'card back') : $('div', 'card' + ((c / 13 | 0) % 3 ? ' red' : ''), RANK[c % 13] + '<br>' + SUIT[c / 13 | 0]);
+const newDeck = () => shuffle(range(52));
+
+const GAMES = {
+  sudoku:   ['🔢', '스도쿠', sudoku],
+  poker:    ['🃏', '비디오 포커', poker],
+  bj:       ['♠️', '블랙잭', blackjack],
+  g2048:    ['🟧', '2048', g2048],
+  mine:     ['💣', '지뢰찾기', mine],
+  omok:     ['⚫', '오목', omok],
+  ttt:      ['⭕', '틱택토', ttt],
+  memory:   ['🍒', '짝 맞추기', memory],
+  slide:    ['🧩', '15 퍼즐', slide],
+  baseball: ['⚾', '숫자야구', baseball],
+};
+
+function route() {
+  if (stopGame) { stopGame(); stopGame = null; }
+  app.innerHTML = '';
+  const g = GAMES[location.hash.slice(1)];
+  if (!g) {
+    app.append($('h1', '', '백돌이 오락실'), $('p', 'sub', '쉬는 시간 10분용 · 기록은 이 기기에 저장돼요'));
+    const m = $('div', 'menu');
+    for (const [k, [ico, name]] of Object.entries(GAMES)) {
+      const b = $('button', '', `<span>${ico}</span>${name}`);
+      b.onclick = () => location.hash = k;
+      m.append(b);
+    }
+    return app.append(m);
+  }
+  const top = $('div', 'top'), back = $('button', 'btn ghost', '←'), again = $('button', 'btn', '새 게임');
+  back.onclick = () => location.hash = '';
+  again.onclick = route;
+  top.append(back, $('h2', '', g[0] + ' ' + g[1]), again);
+  const body = $('div'), msg = $('div', 'msg');
+  app.append(top, msg, body);
+  stopGame = g[2](body, t => msg.textContent = t) || null;
+}
+addEventListener('hashchange', route);
+
+/* 1. 스도쿠 ------------------------------------------------------------ */
+let sudokuLevel = 1;
+function sdOk(g, i, n) {
+  const r = i / 9 | 0, c = i % 9, br = r - r % 3, bc = c - c % 3;
+  for (let k = 0; k < 9; k++) {
+    const a = r * 9 + k, b = k * 9 + c, d = (br + (k / 3 | 0)) * 9 + bc + k % 3;
+    if ((a !== i && g[a] === n) || (b !== i && g[b] === n) || (d !== i && g[d] === n)) return false;
+  }
+  return true;
+}
+function sdFill(g) {
+  const i = g.indexOf(0);
+  if (i < 0) return true;
+  for (const n of shuffle(range(9).map(x => x + 1))) if (sdOk(g, i, n)) { g[i] = n; if (sdFill(g)) return true; }
+  g[i] = 0;
+  return false;
+}
+function sudoku(body, say) {
+  const full = Array(81).fill(0); sdFill(full);
+  // ponytail: 빈칸만 무작위로 뚫어 해답이 여러 개일 수 있음 → 정답 대조 대신 규칙 위반 없이 다 채우면 클리어로 판정
+  const cur = full.slice();
+  shuffle(range(81)).slice(0, [36, 46, 54][sudokuLevel]).forEach(i => cur[i] = 0);
+  const fixed = cur.map(v => v > 0);
+  let sel = -1, done = false;
+  const lv = $('div', 'row');
+  ['쉬움', '보통', '어려움'].forEach((t, k) => {
+    const b = $('button', 'btn ghost' + (k === sudokuLevel ? ' on' : ''), t);
+    b.onclick = () => { sudokuLevel = k; route(); };
+    lv.append(b);
+  });
+  const grid = $('div', 'sd'), pad = $('div', 'pad');
+  const cells = range(81).map(i => {
+    const d = $('div', (i % 9 === 2 || i % 9 === 5 ? 'br ' : '') + ((i / 9 | 0) === 2 || (i / 9 | 0) === 5 ? 'bb' : ''));
+    d.onclick = () => { sel = i; draw(); };
+    grid.append(d);
+    return d;
+  });
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].forEach(n => {
+    const b = $('button', '', n || '⌫');
+    b.onclick = () => {
+      if (done || sel < 0 || fixed[sel]) return;
+      cur[sel] = n; draw();
+      if (!cur.includes(0) && cur.every((v, i) => sdOk(cur, i, v))) { done = true; say('🎉 클리어! 머리 회전 100%'); }
+    };
+    pad.append(b);
+  });
+  function draw() {
+    const sr = sel / 9 | 0, sc = sel % 9, sv = cur[sel];
+    cells.forEach((d, i) => {
+      const r = i / 9 | 0, c = i % 9, v = cur[i];
+      d.textContent = v || '';
+      d.classList.toggle('fx', fixed[i]);
+      d.classList.toggle('sel', i === sel);
+      d.classList.toggle('same', i !== sel && v > 0 && v === sv);
+      d.classList.toggle('hl', sel >= 0 && i !== sel && (r === sr || c === sc || ((r / 3 | 0) === (sr / 3 | 0) && (c / 3 | 0) === (sc / 3 | 0))));
+      d.classList.toggle('err', v > 0 && !fixed[i] && !sdOk(cur, i, v));
+    });
+  }
+  body.append(lv, grid, pad);
+  say('빈칸을 누르고 숫자를 고르세요');
+  draw();
+}
+
+/* 2. 비디오 포커 (잭스 오어 베터) ---------------------------------------- */
+const PAY = [['로열 스트레이트 플러시', 250], ['스트레이트 플러시', 50], ['포카드', 25], ['풀하우스', 9], ['플러시', 6], ['스트레이트', 4], ['트리플', 3], ['투페어', 2], ['J 이상 원페어', 1]];
+function pokerRank(h) {
+  const r = h.map(c => c % 13).sort((a, b) => a - b), s = h.map(c => c / 13 | 0);
+  const cnt = {}; r.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  const v = Object.values(cnt).sort((a, b) => b - a);
+  const flush = s.every(x => x === s[0]);
+  const straight = v.length === 5 && (r[4] - r[0] === 4 || r.join() === '0,1,2,3,12');
+  if (straight && flush) return r[0] === 8 ? 0 : 1;
+  if (v[0] === 4) return 2;
+  if (v[0] === 3 && v[1] === 2) return 3;
+  if (flush) return 4;
+  if (straight) return 5;
+  if (v[0] === 3) return 6;
+  if (v[0] === 2 && v[1] === 2) return 7;
+  if (v[0] === 2 && +Object.keys(cnt).find(k => cnt[k] === 2) >= 9) return 8;
+  return -1;
+}
+function poker(body, say) {
+  let bet = 1, hand = [], held = [], deck = [], phase = 'bet', win = -1;
+  const coins = $('span', 'coins'), cards = $('div', 'cards'), table = $('table', 'pay');
+  const betBtn = $('button', 'btn ghost'), go = $('button', 'btn');
+  betBtn.onclick = () => { if (phase === 'bet') { bet = bet % 5 + 1; draw(); } };
+  go.onclick = () => {
+    let c = getCoins();
+    if (phase === 'bet') {
+      if (c < bet) { c = 100; say('코인이 모자라 100개를 다시 드렸어요'); }
+      store('coins', c - bet);
+      deck = newDeck(); hand = deck.splice(0, 5); held = Array(5).fill(false); phase = 'draw'; win = -1;
+      say('남길 카드를 누른 뒤 교체');
+    } else {
+      hand = hand.map((x, i) => held[i] ? x : deck.pop());
+      win = pokerRank(hand); phase = 'bet';
+      if (win >= 0) { store('coins', c + bet * PAY[win][1]); say(`${PAY[win][0]}! +${bet * PAY[win][1]}`); }
+      else say('꽝… 다음 판이 진짜입니다');
+    }
+    draw();
+  };
+  function draw() {
+    coins.textContent = '🪙 ' + getCoins();
+    betBtn.textContent = '베팅 ' + bet;
+    go.textContent = phase === 'bet' ? '딜' : '교체';
+    cards.innerHTML = '';
+    (hand.length ? hand : [0, 0, 0, 0, 0]).forEach((c, i) => {
+      const e = cardEl(c, !hand.length);
+      if (held[i] && phase === 'draw') e.classList.add('held');
+      e.onclick = () => { if (phase === 'draw') { held[i] = !held[i]; draw(); } };
+      cards.append(e);
+    });
+    table.innerHTML = PAY.map(([n, m], i) => `<tr class="${i === win ? 'win' : ''}"><td>${n}</td><td>${m * bet}</td></tr>`).join('');
+  }
+  const r1 = $('div', 'row'), r2 = $('div', 'row');
+  r1.append(coins); r2.append(betBtn, go);
+  body.append(r1, cards, $('div', '', '<br>'), r2, table);
+  say('베팅을 정하고 딜!');
+  draw();
+}
+
+/* 3. 블랙잭 ------------------------------------------------------------ */
+function bjValue(h) {
+  let t = 0, a = 0;
+  for (const c of h) { const r = c % 13; t += r === 12 ? 11 : r >= 8 ? 10 : r + 2; if (r === 12) a++; }
+  while (t > 21 && a--) t -= 10;
+  return t;
+}
+function blackjack(body, say) {
+  let bet = 10, deck, me = [], dl = [], playing = false;
+  const coins = $('span', 'coins'), betBtn = $('button', 'btn ghost'), deal = $('button', 'btn', '딜');
+  const hit = $('button', 'btn', '히트'), stand = $('button', 'btn', '스탠드'), dbl = $('button', 'btn ghost', '더블');
+  const dCards = $('div', 'cards'), mCards = $('div', 'cards'), dLbl = $('div', 'lbl'), mLbl = $('div', 'lbl');
+  betBtn.onclick = () => { if (!playing) { bet = { 10: 50, 50: 100, 100: 10 }[bet]; draw(); } };
+  deal.onclick = () => {
+    let c = getCoins();
+    if (c < bet) { c = 100; say('코인이 모자라 100개를 다시 드렸어요'); } else say('');
+    store('coins', c - bet);
+    deck = newDeck(); me = [deck.pop(), deck.pop()]; dl = [deck.pop(), deck.pop()]; playing = true;
+    if (bjValue(me) === 21) finish(true);
+    draw();
+  };
+  hit.onclick = () => { me.push(deck.pop()); if (bjValue(me) >= 21) finish(); draw(); };
+  stand.onclick = () => { finish(); draw(); };
+  dbl.onclick = () => { store('coins', getCoins() - bet); bet *= 2; me.push(deck.pop()); finish(); bet /= 2; draw(); };
+  function finish(natural) {
+    playing = false;
+    const m = bjValue(me);
+    if (m <= 21 && !natural) while (bjValue(dl) < 17) dl.push(deck.pop());
+    const d = bjValue(dl);
+    let pay = 0, text;
+    if (natural && !(d === 21 && dl.length === 2)) { pay = bet * 2.5; text = '블랙잭! 🎉'; }
+    else if (m > 21) text = '버스트… 욕심은 21까지만';
+    else if (d > 21 || m > d) { pay = bet * 2; text = '승리!'; }
+    else if (m === d) { pay = bet; text = '무승부 (푸시)'; }
+    else text = '딜러 승';
+    store('coins', getCoins() + pay);
+    say(text + (pay > bet ? ` +${pay - bet}` : ''));
+  }
+  function draw() {
+    coins.textContent = '🪙 ' + getCoins();
+    betBtn.textContent = '베팅 ' + bet;
+    dCards.innerHTML = ''; mCards.innerHTML = '';
+    dl.forEach((c, i) => dCards.append(cardEl(c, playing && i === 1)));
+    me.forEach(c => mCards.append(cardEl(c)));
+    dLbl.textContent = '딜러 ' + (dl.length ? (playing ? '?' : bjValue(dl)) : '');
+    mLbl.textContent = '나 ' + (me.length ? bjValue(me) : '');
+    deal.disabled = betBtn.disabled = playing;
+    hit.disabled = stand.disabled = !playing;
+    dbl.disabled = !playing || me.length !== 2 || getCoins() < bet;
+  }
+  const r1 = $('div', 'row'), r2 = $('div', 'row');
+  r1.append(coins, betBtn, deal); r2.append(hit, stand, dbl);
+  body.append(r1, dLbl, dCards, mLbl, mCards, r2);
+  say('코인은 포커와 같이 써요');
+  draw();
+}
+
+/* 4. 2048 -------------------------------------------------------------- */
+function g2048(body, say) {
+  let g = Array(16).fill(0), score = 0, won = false, over = false;
+  const lines = {
+    left: range(4).map(r => range(4).map(c => r * 4 + c)),
+    up: range(4).map(c => range(4).map(r => r * 4 + c)),
+  };
+  lines.right = lines.left.map(l => [...l].reverse());
+  lines.down = lines.up.map(l => [...l].reverse());
+  const add = () => { const e = range(16).filter(i => !g[i]); if (e.length) g[e[Math.random() * e.length | 0]] = Math.random() < .9 ? 2 : 4; };
+  function move(dir, dry) {
+    let moved = false;
+    for (const l of lines[dir]) {
+      const v = l.map(i => g[i]).filter(Boolean), out = [];
+      for (let i = 0; i < v.length; i++) {
+        if (v[i] === v[i + 1]) { out.push(v[i] * 2); if (!dry) score += v[i] * 2; i++; } else out.push(v[i]);
+      }
+      while (out.length < 4) out.push(0);
+      l.forEach((idx, k) => { if (g[idx] !== out[k]) { moved = true; if (!dry) g[idx] = out[k]; } });
+    }
+    return moved;
+  }
+  function act(dir) {
+    if (over || !move(dir)) return;
+    add();
+    if (!won && g.includes(2048)) { won = true; say('2048 달성! 🎉 계속 가도 돼요'); }
+    if (!g.includes(0) && !Object.keys(lines).some(d => move(d, true))) { over = true; say('게임 오버'); }
+    if (score > (store('best2048') || 0)) store('best2048', score);
+    draw();
+  }
+  const info = $('div', 'row'), board = $('div', 'g2'), cells = range(16).map(() => board.appendChild($('div')));
+  const COL = { 2: '#eee4da', 4: '#ede0c8', 8: '#f2b179', 16: '#f59563', 32: '#f67c5f', 64: '#f65e3b', 128: '#edcf72', 256: '#edcc61', 512: '#edc850', 1024: '#edc53f', 2048: '#edc22e' };
+  function draw() {
+    info.innerHTML = `<span class="coins">점수 ${score}</span><span class="coins">최고 ${store('best2048') || 0}</span>`;
+    cells.forEach((d, i) => {
+      const v = g[i];
+      d.textContent = v || '';
+      d.style.background = v ? (COL[v] || '#3c3a32') : '';
+      d.style.color = v > 4 ? '#fff' : '#776e65';
+      d.style.fontSize = v >= 1024 ? 'min(6vw,26px)' : '';
+    });
+  }
+  let sx, sy;
+  board.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  board.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+    act(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+  const key = e => { const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key]; if (d) { e.preventDefault(); act(d); } };
+  addEventListener('keydown', key);
+  add(); add();
+  body.append(info, board);
+  say('판 위에서 밀어서 합치기');
+  draw();
+  return () => removeEventListener('keydown', key);
+}
+
+/* 5. 지뢰찾기 ---------------------------------------------------------- */
+function mine(body, say) {
+  const N = 9, M = 10;
+  let mines = null, open = Array(N * N).fill(false), flag = Array(N * N).fill(false), flagMode = false, over = false;
+  const nb = i => { const r = i / N | 0, c = i % N, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if ((dr || dc) && rr >= 0 && rr < N && cc >= 0 && cc < N) o.push(rr * N + cc); } return o; };
+  const adj = i => nb(i).filter(j => mines.has(j)).length;
+  const grid = $('div', 'grid ms'), mode = $('button', 'btn ghost');
+  grid.style.gridTemplateColumns = `repeat(${N},1fr)`;
+  const cells = range(N * N).map(i => {
+    const d = $('div');
+    d.onclick = () => flagMode ? toggle(i) : reveal(i);
+    d.oncontextmenu = e => { e.preventDefault(); toggle(i); };   // 길게 누르기 = 깃발
+    grid.append(d);
+    return d;
+  });
+  mode.onclick = () => { flagMode = !flagMode; draw(); };
+  function toggle(i) { if (!over && !open[i]) { flag[i] = !flag[i]; draw(); } }
+  function reveal(i) {
+    if (over || flag[i] || open[i]) return;
+    if (!mines) { const safe = new Set([i, ...nb(i)]); mines = new Set(shuffle(range(N * N).filter(j => !safe.has(j))).slice(0, M)); }
+    if (mines.has(i)) { over = true; mines.forEach(j => open[j] = true); say('💥 펑! 다시 도전'); return draw(); }
+    const stack = [i];
+    while (stack.length) {
+      const j = stack.pop();
+      if (open[j]) continue;
+      open[j] = true; flag[j] = false;
+      if (!adj(j)) stack.push(...nb(j).filter(k => !open[k]));
+    }
+    if (open.filter(Boolean).length === N * N - M) { over = true; say('🎉 지뢰 전부 피했어요!'); }
+    draw();
+  }
+  function draw() {
+    mode.textContent = flagMode ? '🚩 깃발 모드' : '⛏ 파기 모드';
+    cells.forEach((d, i) => {
+      d.className = open[i] ? 'op' : '';
+      const n = mines && open[i] && !mines.has(i) ? adj(i) : 0;
+      d.textContent = open[i] ? (mines.has(i) ? '💣' : n || '') : flag[i] ? '🚩' : '';
+      d.style.color = ['', '#2a6fb0', '#2e8b57', '#d33', '#5b3fa0', '#8b2500', '#008080', '#000', '#777'][n];
+    });
+  }
+  const r = $('div', 'row'); r.append(mode, $('span', 'coins', `💣 ${M}개`));
+  body.append(r, grid);
+  say('길게 눌러도 깃발이 꽂혀요');
+  draw();
+}
+
+/* 6. 오목 (흑 = 나, 백 = 백돌이) --------------------------------------- */
+function omok(body, say) {
+  const N = 13, b = Array(N * N).fill(0), DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  let over = false, last = -1;
+  // i에 p를 둔다고 가정하고 방향별 연속 수·열린 끝을 센다
+  function runs(i, p) {
+    const r = i / N | 0, c = i % N;
+    return DIRS.map(([dr, dc]) => {
+      let cnt = 1, open = 0;
+      for (const s of [1, -1]) for (let k = 1; ; k++) {
+        const rr = r + dr * k * s, cc = c + dc * k * s;
+        if (rr < 0 || rr >= N || cc < 0 || cc >= N) break;
+        const v = b[rr * N + cc];
+        if (v === p) { cnt++; continue; }
+        if (!v) open++;
+        break;
+      }
+      return [cnt, open];
+    });
+  }
+  const score = (i, p) => runs(i, p).reduce((t, [n, o]) => t + (n >= 5 ? 1e6 : !o ? 0 : [0, o, 10 * o * o, 100 * o * o, 2000 * o * o][n]), 0);
+  const wins = (i, p) => runs(i, p).some(([n]) => n >= 5);
+  // ponytail: 한 수 앞만 보는 휴리스틱 AI (공격·수비 점수 합) → 고수용이면 미니맥스 탐색 추가
+  function aiMove() {
+    let best = -1, bs = -1;
+    for (let i = 0; i < N * N; i++) {
+      if (b[i]) continue;
+      const r = i / N | 0, c = i % N;
+      const s = score(i, 2) * 1.1 + score(i, 1) + (6 - Math.max(Math.abs(r - 6), Math.abs(c - 6))) * .1;
+      if (s > bs) { bs = s; best = i; }
+    }
+    return best;
+  }
+  const grid = $('div', 'grid om');
+  grid.style.gridTemplateColumns = `repeat(${N},1fr)`;
+  const cells = range(N * N).map(i => {
+    const d = $('div');
+    d.onclick = () => {
+      if (over || b[i]) return;
+      if (wins(i, 1)) { b[i] = 1; last = i; over = true; say('🎉 이겼어요! 오목 장인'); return draw(); }
+      b[i] = 1;
+      const a = aiMove();
+      if (a < 0) { over = true; say('무승부'); return draw(); }
+      if (wins(a, 2)) { over = true; say('백돌이 승! 한 판 더?'); }
+      b[a] = 2; last = a;
+      draw();
+    };
+    grid.append(d);
+    return d;
+  });
+  function draw() {
+    cells.forEach((d, i) => { d.innerHTML = b[i] ? `<i class="${b[i] === 1 ? 'b' : 'w'}"></i>` : ''; d.classList.toggle('last', i === last); });
+  }
+  body.append(grid);
+  say('흑돌(선공)이 영원님 차례');
+  draw();
+}
+
+/* 7. 틱택토 ------------------------------------------------------------ */
+const T3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const t3Win = b => (T3.find(([a, c, d]) => b[a] && b[a] === b[c] && b[a] === b[d]) || [])[0] ?? -1;
+function t3Minimax(b, turn) {
+  const w = t3Win(b);
+  if (w >= 0) return [b[w] === 'O' ? 1 : -1];
+  const empty = range(9).filter(i => !b[i]);
+  if (!empty.length) return [0];
+  let best = [turn === 'O' ? -2 : 2];
+  for (const i of empty) {
+    b[i] = turn; const [s] = t3Minimax(b, turn === 'O' ? 'X' : 'O'); b[i] = '';
+    if (turn === 'O' ? s > best[0] : s < best[0]) best = [s, i];
+  }
+  return best;
+}
+function ttt(body, say) {
+  const b = Array(9).fill(''); let over = false;
+  const grid = $('div', 'grid ttt');
+  const cells = range(9).map(i => {
+    const d = $('div');
+    d.onclick = () => {
+      if (over || b[i]) return;
+      b[i] = 'X';
+      if (!check()) {
+        const empty = range(9).filter(k => !b[k]);
+        // 20% 확률로 실수해서 이길 틈을 준다
+        b[Math.random() < .2 ? empty[Math.random() * empty.length | 0] : t3Minimax(b, 'O')[1]] = 'O';
+        check();
+      }
+      draw();
+    };
+    grid.append(d);
+    return d;
+  });
+  function check() {
+    const w = t3Win(b);
+    if (w >= 0) { over = true; say(b[w] === 'X' ? '🎉 이겼어요!' : '백돌이 승!'); }
+    else if (b.every(Boolean)) { over = true; say('무승부, 막상막하'); }
+    return over;
+  }
+  function draw() { cells.forEach((d, i) => { d.textContent = b[i] === 'X' ? '✕' : b[i] === 'O' ? '◯' : ''; d.style.color = b[i] === 'X' ? '#2b2622' : '#B0905F'; }); }
+  body.append(grid);
+  say('✕가 영원님, 먼저 두세요');
+  draw();
+}
+
+/* 8. 짝 맞추기 --------------------------------------------------------- */
+function memory(body, say) {
+  const deck = shuffle([...'🍎🍇🍋🍒🥝🍑🍍🥥🍎🍇🍋🍒🥝🍑🍍🥥'].filter(x => x.trim()));
+  const state = deck.map(() => 0); // 0 뒤집힘, 1 열림, 2 맞춤
+  let first = -1, moves = 0, lock = false;
+  const grid = $('div', 'grid mem');
+  const cells = deck.map((e, i) => {
+    const d = $('div');
+    d.onclick = () => {
+      if (lock || state[i]) return;
+      state[i] = 1;
+      if (first < 0) { first = i; return draw(); }
+      moves++;
+      if (deck[first] === deck[i]) { state[first] = state[i] = 2; first = -1; done(); return draw(); }
+      lock = true; say(`시도 ${moves}번`); draw();
+      const a = first; first = -1;
+      setTimeout(() => { state[a] = state[i] = 0; lock = false; draw(); }, 700);
+    };
+    grid.append(d);
+    return d;
+  });
+  function done() {
+    if (!state.every(s => s === 2)) return say(`시도 ${moves}번`);
+    const best = store('bestMem');
+    if (!best || moves < best) store('bestMem', moves);
+    say(`🎉 ${moves}번 만에 클리어! (최고 ${store('bestMem')}번)`);
+  }
+  function draw() { cells.forEach((d, i) => { d.className = ['', 'up', 'ok'][state[i]]; d.textContent = state[i] ? deck[i] : ''; }); }
+  body.append(grid);
+  say('같은 그림 두 장을 찾으세요');
+  draw();
+}
+
+/* 9. 15 퍼즐 ----------------------------------------------------------- */
+function slide(body, say) {
+  const t = [...range(15).map(x => x + 1), 0];
+  const adj = (a, b) => Math.abs((a >> 2) - (b >> 2)) + Math.abs((a & 3) - (b & 3)) === 1;
+  // 정답 상태에서 무작위로 밀어서 섞기 → 항상 풀 수 있는 판
+  for (let k = 0, prev = -1; k < 300; k++) {
+    const z = t.indexOf(0), opts = range(16).filter(i => adj(i, z) && i !== prev);
+    const p = opts[Math.random() * opts.length | 0];
+    [t[z], t[p]] = [t[p], t[z]]; prev = z;
+  }
+  let moves = 0, over = false;
+  const grid = $('div', 'grid sl');
+  const cells = range(16).map(i => {
+    const d = $('div');
+    d.onclick = () => {
+      const z = t.indexOf(0);
+      if (over || !adj(i, z)) return;
+      [t[z], t[i]] = [t[i], t[z]]; moves++;
+      if (t.every((v, k) => v === (k + 1) % 16)) { over = true; say(`🎉 ${moves}번 만에 완성!`); } else say(`이동 ${moves}번`);
+      draw();
+    };
+    grid.append(d);
+    return d;
+  });
+  function draw() { cells.forEach((d, i) => { d.textContent = t[i] || ''; d.className = t[i] ? '' : 'e'; }); }
+  body.append(grid);
+  say('빈칸 옆 숫자를 눌러 1~15 순서로');
+  draw();
+}
+
+/* 10. 숫자야구 --------------------------------------------------------- */
+function baseball(body, say) {
+  const secret = shuffle(range(9).map(x => x + 1)).slice(0, 3);
+  let g = [], tries = 0, over = false;
+  const show = $('div', 'guess'), pad = $('div', 'pad'), hist = $('div', 'hist');
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫'].forEach(n => {
+    const b = $('button', '', n);
+    b.onclick = () => {
+      if (over) return;
+      if (n === '⌫') g.pop(); else if (g.length < 3 && !g.includes(n)) g.push(n);
+      draw();
+    };
+    pad.append(b);
+  });
+  const ok = $('button', 'btn', '확인');
+  ok.onclick = () => {
+    if (over || g.length < 3) return;
+    tries++;
+    const s = g.filter((v, i) => v === secret[i]).length, bl = g.filter(v => secret.includes(v)).length - s;
+    hist.prepend($('div', '', `<span>${tries}. ${g.join('')}</span><b>${s === 0 && bl === 0 ? '아웃' : `${s}S ${bl}B`}</b>`));
+    if (s === 3) { over = true; say(`🎉 ${tries}번 만에 홈런!`); }
+    else if (tries >= 10) { over = true; say(`실패… 정답은 ${secret.join('')}`); }
+    else say(`남은 기회 ${10 - tries}번`);
+    g = []; draw();
+  };
+  function draw() { show.textContent = g.join('') || '_ _ _'; }
+  const r = $('div', 'row'); r.append(ok);
+  body.append(show, pad, r, hist);
+  say('서로 다른 숫자 3개 · 기회 10번');
+  draw();
+}
+
+route();
+</script>
+</body>
+</html>
