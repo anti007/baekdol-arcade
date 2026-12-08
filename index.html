@@ -78,6 +78,20 @@ h1{font-size:26px;font-weight:800;margin:18px 4px 4px}
 .np button{font:inherit;font-weight:800;border:0;border-radius:8px;background:#fff;color:#2b2622;padding:7px 0;font-size:15px}
 .np button.used{opacity:.25}
 .tip{background:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.6;margin:10px auto;max-width:450px}
+/* 규칙 팝업 */
+.rbtn{width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#B0905F;font:inherit;font-size:20px;font-weight:800;box-shadow:0 1px 3px #0001}
+.rback{position:fixed;inset:0;background:#0005;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.rback.open{opacity:1;pointer-events:auto}
+.rules{position:fixed;top:0;right:0;height:100%;width:min(86vw,380px);background:#fffaf4;box-shadow:-4px 0 18px #0003;transform:translateX(105%);transition:transform .28s ease;z-index:21;display:flex;flex-direction:column}
+.rules.open{transform:none}
+.rules header{display:flex;align-items:center;gap:8px;padding:14px 14px 10px;border-bottom:1px solid #eadfce}
+.rules header b{flex:1;font-size:19px}
+.rules .rx{width:36px;height:36px;border-radius:50%;border:0;background:#B0905F;color:#fff;font-size:18px;font-weight:800}
+.rules .rc{overflow-y:auto;padding:4px 16px 24px;font-size:15px;line-height:1.65}
+.rules h4{margin:14px 0 4px;font-size:15px;color:#B0905F}
+.rules ol,.rules ul{margin:0;padding-left:20px}.rules li{margin:2px 0}
+.rules table{border-collapse:collapse;margin:6px 0}.rules td{border:1px solid #d9c9b0;width:34px;height:34px;text-align:center;font-weight:800;background:#fff}
+.rules .ex{font-size:13px;color:#8a7a6a}
 </style>
 </head>
 <body>
@@ -110,7 +124,60 @@ const GAMES = {
   magic:    ['✴️', '마방진', magicSq],
 };
 
+
+/* 게임 규칙 (? 버튼 → 오른쪽 팝업) ---------------------------------------- */
+const RULES = {
+  magic: `<h4>목표</h4>1부터 마지막 숫자까지 <b>한 번씩만</b> 써서 <b>가로·세로·대각선 2줄</b>의 합을 전부 같게 만들면 완성이에요.
+    <h4>한 줄 합 (마법의 수)</h4><ul><li>3×3 → 1~9, 합 <b>15</b></li><li>5×5 → 1~25, 합 <b>65</b></li><li>7×7 → 1~49, 합 <b>175</b></li></ul>
+    <h4>완성 예시 (3×3)</h4><table><tr><td>8</td><td>1</td><td>6</td></tr><tr><td>3</td><td>5</td><td>7</td></tr><tr><td>4</td><td>9</td><td>2</td></tr></table>
+    <span class="ex">가로 8+1+6=15, 세로 8+3+4=15, 대각선 8+5+2=15 … 8줄 모두 15</span>
+    <h4>하는 법</h4><ol><li>빈칸을 누르고 아래 숫자판에서 숫자를 고르면 들어가요.</li><li>이미 쓴 숫자를 다른 칸에 넣으면 그 숫자가 옮겨 가요.</li><li>⌫는 지우기. 진한 칸은 처음부터 놓인 숫자라 못 바꿔요.</li><li>판 오른쪽은 가로줄 합, 아래는 세로줄 합, 밑에 대각선 합이 보여요. 다 채워 맞으면 <span style="color:#2e8b57">초록</span>, 넘치면 <span style="color:#d33">빨강</span>.</li></ol>
+    <h4>홀수 판 필승 공식</h4><ol><li>1을 맨 윗줄 가운데에</li><li>다음 숫자는 오른쪽 위 칸으로</li><li>판 위로 나가면 맨 아래 줄로, 오른쪽으로 나가면 맨 왼쪽 칸으로</li><li>가려는 칸이 이미 차 있으면 방금 쓴 칸의 바로 아래로</li></ol>
+    <span class="ex">7×7 도전은 1이 맨 윗줄 가운데에 있어 이 공식 그대로 풀려요. 3×3·5×5는 판이 돌려져 있을 수 있어요.</span>
+    <h4>기록</h4>힌트는 한 칸을 정답으로 채워 주고 30초가 더해져요. 판 크기별 최고 기록이 남아요.`,
+  sudoku: `<h4>목표</h4>9×9 판을 1~9로 채우되 <b>가로줄·세로줄·굵은 3×3 칸</b> 안에 같은 숫자가 두 번 나오지 않게 해요.
+    <h4>하는 법</h4><ol><li>빈칸을 누르고 숫자판에서 고르기, ⌫는 지우기</li><li>규칙에 어긋난 숫자는 빨간색으로 보여요.</li><li>같은 숫자와 같은 줄·칸이 옅게 표시돼 찾기 쉬워요.</li></ol>
+    <h4>요령</h4>한 줄이나 3×3 칸에 들어갈 자리가 한 곳뿐인 숫자부터 채우세요.`,
+  poker: `<h4>목표</h4>카드 5장으로 <b>J 원페어 이상</b>의 족보를 만들면 코인을 받아요.
+    <h4>하는 법</h4><ol><li>베팅 버튼으로 1~5코인을 정하고 「딜」</li><li>남길 카드를 눌러 HOLD 표시</li><li>「교체」를 누르면 나머지 카드가 바뀌고 족보대로 배당</li></ol>
+    <h4>족보 (배당)</h4>로열 스트레이트 플러시 250배 · 스트레이트 플러시 50 · 포카드 25 · 풀하우스 9 · 플러시 6 · 스트레이트 4 · 트리플 3 · 투페어 2 · J 이상 원페어 1
+    <h4>요령</h4>페어가 있으면 페어만 남기고, 같은 무늬 4장이면 플러시를 노려 보세요.`,
+  bj: `<h4>목표</h4>카드 합을 <b>21에 가깝게</b>, 하지만 넘지 않게 만들어 딜러를 이기면 돼요.
+    <h4>카드 점수</h4>2~10은 숫자대로, J·Q·K는 10, A는 1 또는 11(유리한 쪽).
+    <h4>하는 법</h4><ol><li>베팅(10·50·100) 후 「딜」</li><li>히트: 한 장 더 / 스탠드: 멈추기 / 더블: 베팅 두 배로 딱 한 장만 더</li><li>딜러는 17 이상이 될 때까지 카드를 받아요.</li></ol>
+    <h4>배당</h4>승리 2배 · 처음 두 장이 A+10점 카드(블랙잭) 2.5배 · 무승부는 베팅 돌려받기 · 21을 넘으면(버스트) 패배`,
+  g2048: `<h4>목표</h4>같은 숫자 타일을 합쳐 <b>2048</b> 타일을 만들어요.
+    <h4>하는 법</h4><ol><li>판을 위·아래·왼쪽·오른쪽으로 밀면(키보드는 방향키) 타일이 모두 그쪽으로 움직여요.</li><li>같은 숫자 두 개가 부딪히면 하나로 합쳐져 두 배가 돼요.</li><li>한 번 밀 때마다 빈칸에 새 타일이 하나 생겨요.</li><li>더 움직일 수 없으면 게임 오버.</li></ol>
+    <h4>요령</h4>가장 큰 숫자를 한쪽 구석에 두고, 그 방향으로 계속 쌓으세요.`,
+  mine: `<h4>목표</h4>9×9 판에 숨은 <b>지뢰 10개</b>를 피해 나머지 칸을 모두 여세요.
+    <h4>하는 법</h4><ol><li>칸을 누르면 열려요. 첫 칸은 항상 안전해요.</li><li>숫자는 그 칸을 둘러싼 8칸 안의 지뢰 개수예요.</li><li>지뢰라고 생각되는 칸은 깃발 모드 버튼을 켜고 누르거나 길게 눌러 🚩 표시</li><li>지뢰를 열면 실패.</li></ol>
+    <h4>요령</h4>숫자 1 옆에 닫힌 칸이 하나뿐이면 그 칸이 지뢰예요.`,
+  omok: `<h4>목표</h4>13×13 판에서 내 돌 <b>5개를 한 줄</b>(가로·세로·대각선)로 먼저 놓으면 이겨요.
+    <h4>하는 법</h4><ol><li>영원님이 흑돌로 먼저 둬요. 빈 교차점을 누르면 착수</li><li>백돌이가 바로 백돌을 둬요. 빨간 테두리가 방금 둔 수예요.</li></ol>
+    <h4>요령</h4>상대가 양쪽이 열린 3개(열린 삼)를 만들면 바로 막으세요. 내 쪽은 4를 두 방향으로 동시에 만들면 거의 이겨요.`,
+  ttt: `<h4>목표</h4>3×3 판에서 내 표시 <b>3개를 한 줄</b>로 먼저 만들면 이겨요.
+    <h4>하는 법</h4>영원님이 ✕로 먼저, 백돌이가 ○로 둬요. 칸을 누르면 표시돼요.
+    <h4>요령</h4>백돌이는 지지 않는 수만 둬요. 비기기만 해도 잘한 거예요. 가운데나 모서리부터 시작해 보세요.`,
+  memory: `<h4>목표</h4>뒤집힌 카드 16장 속 <b>같은 그림 8쌍</b>을 모두 찾아요.
+    <h4>하는 법</h4><ol><li>카드 두 장을 차례로 눌러 뒤집어요.</li><li>같은 그림이면 열린 채로 남고, 다르면 다시 덮여요.</li><li>적은 시도로 끝낼수록 좋은 기록이에요.</li></ol>
+    <h4>요령</h4>틀린 카드의 위치를 기억해 두었다가 짝을 찾으면 바로 맞추세요.`,
+  slide: `<h4>목표</h4>뒤섞인 숫자 타일을 <b>1~15 순서</b>(왼쪽 위부터 오른쪽으로, 마지막은 빈칸)로 맞춰요.
+    <h4>하는 법</h4>빈칸 옆 타일을 누르면 빈칸으로 미끄러져 들어가요.
+    <h4>요령</h4>윗줄(1~4) → 둘째 줄(5~8) 순서로 한 줄씩 완성하고, 마지막 두 줄은 세로로 맞춰 가세요.`,
+  baseball: `<h4>목표</h4>백돌이가 정한 <b>서로 다른 숫자 3개</b>(1~9)를 10번 안에 맞혀요.
+    <h4>하는 법</h4><ol><li>숫자 3개를 고르고 확인</li><li>결과를 보고 다음 추리</li></ol>
+    <h4>판정</h4><ul><li>스트라이크: 숫자와 자리 모두 맞음</li><li>볼: 숫자는 있지만 자리가 다름</li><li>아웃: 하나도 없음</li></ul>
+    <span class="ex">예) 정답 3 7 1, 입력 1 7 5 → 1스트라이크(7) 1볼(1)</span>`,
+};
+const rBack = $('div', 'rback'), rPanel = $('div', 'rules'), rTitle = $('b'), rX = $('button', 'rx', '✕'), rBody = $('div', 'rc'), rHead = $('header');
+rHead.append(rTitle, rX); rPanel.append(rHead, rBody); document.body.append(rBack, rPanel);
+function openRules(k) { const g = GAMES[k]; rTitle.textContent = g[0] + ' ' + g[1] + ' 규칙'; rBody.innerHTML = RULES[k] || '규칙 설명을 준비 중이에요.'; rBody.scrollTop = 0; rBack.classList.add('open'); rPanel.classList.add('open'); }
+function closeRules() { rBack.classList.remove('open'); rPanel.classList.remove('open'); }
+rX.onclick = closeRules; rBack.onclick = closeRules;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeRules(); });
+
 function route() {
+  closeRules();
   if (stopGame) { stopGame(); stopGame = null; }
   app.innerHTML = '';
   const g = GAMES[location.hash.slice(1)];
@@ -127,7 +194,8 @@ function route() {
   const top = $('div', 'top'), back = $('button', 'btn ghost', '←'), again = $('button', 'btn', '새 게임');
   back.onclick = () => location.hash = '';
   again.onclick = route;
-  top.append(back, $('h2', '', g[0] + ' ' + g[1]), again);
+  const rb = $('button', 'rbtn', '?'); rb.title = '규칙'; rb.onclick = () => openRules(location.hash.slice(1));
+  top.append(back, $('h2', '', g[0] + ' ' + g[1]), rb, again);
   const body = $('div'), msg = $('div', 'msg');
   app.append(top, msg, body);
   stopGame = g[2](body, t => msg.textContent = t) || null;
