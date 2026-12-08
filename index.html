@@ -65,6 +65,19 @@ h1{font-size:26px;font-weight:800;margin:18px 4px 4px}
 .hist{background:#fff;border-radius:12px;padding:8px 14px;max-width:320px;margin:10px auto;font-size:17px}
 .hist div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
 .guess{text-align:center;font-size:40px;font-weight:800;letter-spacing:12px;min-height:52px}
+/* 마방진 */
+.mg{display:grid;gap:3px;width:min(94vw,450px);margin:0 auto}
+.mg div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:800}
+.mg .c{background:#fff;color:#2a6fb0;font-size:var(--fs)}
+.mg .c.fx{color:#2b2622;background:#efe4d4}.mg .c.sel{background:#d9bf94}
+.mg .s{font-size:min(3.4vw,14px);color:#8a7a6a;background:transparent}
+.mg .s.ok{color:#2e8b57}.mg .s.over{color:#d33}
+.mgd{display:flex;justify-content:center;gap:18px;font-size:14px;color:#8a7a6a;margin:8px 0;font-weight:700}
+.mgd .ok{color:#2e8b57}.mgd .over{color:#d33}
+.np{display:grid;gap:4px;width:min(94vw,450px);margin:10px auto}
+.np button{font:inherit;font-weight:800;border:0;border-radius:8px;background:#fff;color:#2b2622;padding:7px 0;font-size:15px}
+.np button.used{opacity:.25}
+.tip{background:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.6;margin:10px auto;max-width:450px}
 </style>
 </head>
 <body>
@@ -94,6 +107,7 @@ const GAMES = {
   memory:   ['🍒', '짝 맞추기', memory],
   slide:    ['🧩', '15 퍼즐', slide],
   baseball: ['⚾', '숫자야구', baseball],
+  magic:    ['✴️', '마방진', magicSq],
 };
 
 function route() {
@@ -602,6 +616,126 @@ function baseball(body, say) {
 }
 
 route();
+
+/* 11. 마방진 ------------------------------------------------------------ */
+// 1~N² 를 한 번씩 써서 가로·세로·대각선 합을 모두 N(N²+1)/2 로. 미리 놓인 숫자만 고정, 합만 맞으면 어떤 배치든 정답.
+var magicN = 7;
+function msSiamese(n) {            // 홀수 마방진: 1은 맨 윗줄 가운데, 오른쪽 위로, 막히면 바로 아래
+  const g = Array(n * n).fill(0); let r = 0, c = n >> 1;
+  for (let k = 1; k <= n * n; k++) {
+    g[r * n + c] = k;
+    const nr = (r - 1 + n) % n, nc = (c + 1) % n;
+    if (g[nr * n + nc]) r = (r + 1) % n; else { r = nr; c = nc; }
+  }
+  return g;
+}
+function msPandiag(n) {            // n이 3의 배수가 아닌 홀수일 때: 모든 대각선까지 맞는 마방진(무작위 오프셋)
+  const a = Math.random() * n | 0, b = Math.random() * n | 0, g = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) g.push(n * ((i + 2 * j + a) % n) + ((2 * i + j + b) % n) + 1);
+  return g;
+}
+function msSym(g, n) {             // 회전·뒤집기 8가지 중 하나
+  const t = Math.random() * 8 | 0, o = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    let r = i, c = j;
+    if (t & 1) [r, c] = [c, r];
+    if (t & 2) r = n - 1 - r;
+    if (t & 4) c = n - 1 - c;
+    o.push(g[r * n + c]);
+  }
+  return o;
+}
+function magicSq(body, say) {
+  const n = magicN || 7, NN = n * n, M = n * (NN + 1) / 2;   // 첫 route()가 이 블록보다 먼저 돌아 magicN이 아직 비어 있을 수 있음
+  // 7×7 도전은 1 하나만 고정(시암법 자리), 나머지는 몇 칸을 보여 주는 퍼즐
+  const sol = n === 7 ? msSiamese(7) : n === 5 ? msSym(msPandiag(5), 5) : msSym(msSiamese(3), 3);
+  const give = n === 7 ? [sol.indexOf(1)] : shuffle(range(NN)).slice(0, n === 5 ? 9 : 2);
+  const cur = Array(NN).fill(0), fixed = Array(NN).fill(false);
+  give.forEach(i => { cur[i] = sol[i]; fixed[i] = true; });
+  let sel = -1, done = false, t0 = 0, pen = 0, hints = 0, timer = null;
+  const best = store('ms_best_' + n);
+  const lv = $('div', 'row');
+  [[3, '3×3 입문'], [5, '5×5 보통'], [7, '7×7 도전']].forEach(([k, t]) => {
+    const b = $('button', 'btn ghost' + (k === n ? ' on' : ''), t);
+    b.onclick = () => { magicN = k; route(); };
+    lv.append(b);
+  });
+  const info = $('div', 'lbl');
+  const grid = $('div', 'mg'); grid.style.gridTemplateColumns = `repeat(${n + 1},1fr)`;
+  grid.style.setProperty('--fs', `min(${n === 7 ? 4.6 : n === 5 ? 6 : 9}vw,${n === 7 ? 20 : n === 5 ? 26 : 38}px)`);
+  const cells = [], rowS = [], colS = [];
+  for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) {
+    if (r < n && c < n) {
+      const i = r * n + c, d = $('div', 'c');
+      d.onclick = () => { if (!done) { sel = fixed[i] ? -1 : i; draw(); } };
+      cells.push(d); grid.append(d);
+    } else if (r < n) { const d = $('div', 's'); rowS.push(d); grid.append(d); }
+    else if (c < n) { const d = $('div', 's'); colS.push(d); grid.append(d); }
+    else grid.append($('div', 's', 'Σ'));
+  }
+  const dg = $('div', 'mgd'), d1 = $('span'), d2 = $('span'); dg.append(d1, d2);
+  const np = $('div', 'np'); np.style.gridTemplateColumns = `repeat(${n === 3 ? 5 : n === 5 ? 9 : 10},1fr)`;
+  const nb = range(NN).map(k => {
+    const b = $('button', '', k + 1);
+    b.onclick = () => put(k + 1);
+    np.append(b); return b;
+  });
+  const del = $('button', '', '⌫'); del.onclick = () => put(0); np.append(del);
+  const tools = $('div', 'row'), hint = $('button', 'btn ghost', '힌트 +30초'), tipB = $('button', 'btn ghost', '풀이 요령');
+  const tip = $('div', 'tip'); tip.style.display = 'none';
+  tip.innerHTML = `한 줄 합 = N×(N²+1)÷2 → <b>${n}×${n}은 ${M}</b><br>홀수 크기는 이렇게 채우면 항상 맞아요.<br>① 1을 맨 윗줄 가운데에<br>② 다음 숫자는 오른쪽 위 칸으로<br>③ 판 밖으로 나가면 반대편 끝으로 넘어가기<br>④ 가려는 칸이 차 있으면 방금 쓴 칸 바로 아래로` +
+    (n === 7 ? '' : '<br><span style="color:#8a7a6a">이 판은 돌리거나 뒤집혀 있을 수 있어요. 미리 놓인 숫자를 보고 방향을 찾아보세요.</span>');
+  tipB.onclick = () => tip.style.display = tip.style.display === 'none' ? 'block' : 'none';
+  hint.onclick = () => {             // 정답(만든 해) 중 비었거나 틀린 칸 하나를 채워 줌
+    if (done) return;
+    const c = shuffle(range(NN)).find(i => !fixed[i] && cur[i] !== sol[i]);
+    if (c == null) return;
+    const old = cur.indexOf(sol[c]); if (old >= 0 && !fixed[old]) cur[old] = 0;
+    cur[c] = sol[c]; fixed[c] = true; pen += 30; hints++; start(); draw(); check();
+  };
+  tools.append(hint, tipB);
+  function start() { if (!t0) { t0 = Date.now(); timer = setInterval(showInfo, 500); } }
+  function secs() { return t0 ? Math.round((Date.now() - t0) / 1000) + pen : 0; }
+  function fmt(s) { return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }
+  function showInfo() {
+    info.textContent = `한 줄 합 ${M} · ${fmt(done ? doneT : secs())}` + (hints ? ` (힌트 ${hints})` : '') + (best ? ` · 최고 ${fmt(best)}` : '');
+  }
+  let doneT = 0;
+  function put(v) {
+    if (done || sel < 0 || fixed[sel]) return;
+    if (v) { const o = cur.indexOf(v); if (o >= 0) { if (fixed[o]) return say(`${v}은 이미 고정된 숫자예요`); cur[o] = 0; } }
+    cur[sel] = v; start();
+    if (v) { const nx = range(NN).map(k => (sel + 1 + k) % NN).find(i => !cur[i] && !fixed[i]); sel = nx ?? sel; }
+    draw(); check();
+  }
+  const line = idx => { const v = idx.map(i => cur[i]); return [v.reduce((a, b) => a + b, 0), v.every(x => x)]; };
+  const R = range(n).map(r => range(n).map(c => r * n + c)), C = range(n).map(c => range(n).map(r => r * n + c));
+  const D1 = range(n).map(k => k * n + k), D2 = range(n).map(k => k * n + n - 1 - k);
+  function mark(el, [s, full], txt) {
+    el.textContent = (txt || '') + (s || '');
+    el.classList.toggle('ok', full && s === M); el.classList.toggle('over', s > M || (full && s !== M));
+  }
+  function draw() {
+    cells.forEach((d, i) => { d.textContent = cur[i] || ''; d.classList.toggle('fx', fixed[i]); d.classList.toggle('sel', i === sel); });
+    R.forEach((l, k) => mark(rowS[k], line(l))); C.forEach((l, k) => mark(colS[k], line(l)));
+    mark(d1, line(D1), '↘ 대각 '); mark(d2, line(D2), '↙ 대각 ');
+    if (!line(D1)[0]) d1.textContent = '↘ 대각 0'; if (!line(D2)[0]) d2.textContent = '↙ 대각 0';
+    nb.forEach((b, k) => b.classList.toggle('used', cur.includes(k + 1)));
+    showInfo();
+  }
+  function check() {
+    if (cur.includes(0)) { const left = cur.filter(v => !v).length; return say(left <= n ? `${left}칸 남았어요` : '칸을 누르고 숫자를 고르세요'); }
+    const bad = [...R, ...C, D1, D2].filter(l => line(l)[0] !== M).length;
+    if (bad) return say(`다 채웠지만 ${bad}줄의 합이 ${M}이 아니에요`);
+    done = true; doneT = secs(); clearInterval(timer); sel = -1;
+    const nb2 = !best || doneT < best; if (nb2) store('ms_best_' + n, doneT);
+    say(`🎉 마방진 완성! ${fmt(doneT)}` + (nb2 ? ' · 최고 기록' : '')); draw();
+  }
+  body.append(lv, info, grid, dg, np, tools, tip);
+  say(n === 7 ? '1 하나만 놓여 있어요. 2~49를 채워 모든 줄을 175로!' : '칸을 누르고 숫자를 고르세요');
+  draw();
+  return () => clearInterval(timer);
+}
 </script>
 </body>
 </html>
